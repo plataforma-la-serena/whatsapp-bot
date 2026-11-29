@@ -222,7 +222,10 @@ async function transcribe(file) {
 async function callIa(message, history, phone, apartments, source) {
   const response = await fetch(`${IA_URL}/chat`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      "x-service-token": INTERNAL_TOKEN,
+    },
     body: JSON.stringify({ message, phone, history, apartments, source }),
   });
   if (!response.ok) {

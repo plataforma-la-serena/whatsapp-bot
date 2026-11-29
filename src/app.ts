@@ -73,7 +73,11 @@ function registerInternalMessages(
 }
 
 export async function buildApp(config: AppConfig): Promise<FastifyInstance> {
-  const app = Fastify({ logger: { level: config.logLevel } });
+  const app = Fastify({
+    logger: { level: config.logLevel },
+    trustProxy: true,
+    bodyLimit: 256 * 1024,
+  });
 
   app.addContentTypeParser(
     "application/json",

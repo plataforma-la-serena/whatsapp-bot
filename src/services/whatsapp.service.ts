@@ -88,6 +88,13 @@ export class WhatsAppService {
       throw new Error("WhatsApp no devolvió la URL del audio");
     }
 
+    if (
+      typeof metadata.file_size === "number" &&
+      metadata.file_size > this.config.maxAudioBytes
+    ) {
+      throw new Error("El audio supera el tamaño máximo permitido");
+    }
+
     const mediaResponse = await fetch(metadata.url, {
       headers: { Authorization: `Bearer ${this.config.whatsappToken}` },
       signal: AbortSignal.timeout(30_000),
@@ -99,8 +106,21 @@ export class WhatsAppService {
       );
     }
 
+    const declaredLength = Number(mediaResponse.headers.get("content-length"));
+    if (
+      Number.isFinite(declaredLength) &&
+      declaredLength > this.config.maxAudioBytes
+    ) {
+      throw new Error("El audio supera el tamaño máximo permitido");
+    }
+
+    const buffer = Buffer.from(await mediaResponse.arrayBuffer());
+    if (buffer.byteLength > this.config.maxAudioBytes) {
+      throw new Error("El audio supera el tamaño máximo permitido");
+    }
+
     return {
-      buffer: Buffer.from(await mediaResponse.arrayBuffer()),
+      buffer,
       mimeType:
         metadata.mime_type ??
         mediaResponse.headers.get("content-type") ??

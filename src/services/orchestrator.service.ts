@@ -54,11 +54,40 @@ export class OrchestratorService {
     private readonly logger: FastifyBaseLogger,
   ) {}
 
+  private readonly phoneQueues = new Map<string, Promise<void>>();
+
   async handleMessage(
     phone: string,
     text: string,
     storedText = text,
     source: "text" | "audio" = "text",
+  ): Promise<void> {
+    const previous = this.phoneQueues.get(phone) ?? Promise.resolve();
+    const current = previous
+      .then(() => this.processMessage(phone, text, storedText, source))
+      .catch((error) => {
+        this.logger.error(
+          { err: error, phone },
+          "error procesando el mensaje",
+        );
+      });
+
+    this.phoneQueues.set(phone, current);
+
+    try {
+      await current;
+    } finally {
+      if (this.phoneQueues.get(phone) === current) {
+        this.phoneQueues.delete(phone);
+      }
+    }
+  }
+
+  private async processMessage(
+    phone: string,
+    text: string,
+    storedText: string,
+    source: "text" | "audio",
   ): Promise<void> {
     const { session, messages } = await this.api.session(phone);
     await this.api.appendMessage(phone, "USER", storedText);
@@ -84,7 +113,7 @@ export class OrchestratorService {
   }
 
   async handleAudio(phone: string, mediaId: string): Promise<void> {
-    const transcript = await this.transcription.transcribe(mediaId);
+    const transcript = await this.transcription.transcribe(mediaId, phone);
 
     if (!transcript) {
       await this.api

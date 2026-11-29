@@ -41,7 +41,8 @@ function url(name: string, fallback: string): string {
 }
 
 function num(name: string, fallback: number): number {
-  return Number(process.env[name] ?? fallback);
+  const parsed = Number(process.env[name] ?? fallback);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
 }
 
 function is(name: string, expected: string): boolean {
@@ -74,7 +75,7 @@ export function loadConfig(): AppConfig {
     whatsappVerifyToken: text("WHATSAPP_VERIFY_TOKEN"),
     whatsappApiVersion: text("WHATSAPP_API_VERSION", "v21.0"),
     catalogUrl: text("CATALOG_URL", "http://localhost:3000"),
-    alertPhone: text("WHATSAPP_ALERT_PHONE", "5492613368554"),
+    alertPhone: text("WHATSAPP_ALERT_PHONE", "5492614703862"),
     alertTemplateName: text("WHATSAPP_ALERT_TEMPLATE"),
     alertTemplateLang: text("WHATSAPP_ALERT_TEMPLATE_LANG", "es"),
     alertDryRun: is("WHATSAPP_ALERT_DRY_RUN", "true"),
