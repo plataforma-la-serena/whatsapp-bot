@@ -7,7 +7,10 @@ export class IaService {
   async reply(input: IaRequest): Promise<IaResponse> {
     const response = await fetch(`${this.config.iaUrl}/chat`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "x-service-token": this.config.internalApiToken,
+      },
       body: JSON.stringify(input),
       signal: AbortSignal.timeout(this.config.iaTimeoutMs),
     });

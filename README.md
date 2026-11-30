@@ -3,7 +3,7 @@
 
 Cuando un cliente pide hablar con una persona, o cuando muestra interés en
 reservar, el bot avisa al número configurado en `WHATSAPP_ALERT_PHONE`
-(por defecto `5492613368554`).
+(por defecto `5492614703862`).
 
 - Si la ventana de 24 horas con ese número está abierta, se envía un texto
   directo.
@@ -14,7 +14,7 @@ reservar, el bot avisa al número configurado en `WHATSAPP_ALERT_PHONE`
 Variables:
 
 ```env
-WHATSAPP_ALERT_PHONE=5492613368554
+WHATSAPP_ALERT_PHONE=5492614703862
 WHATSAPP_ALERT_TEMPLATE=aviso_equipo_5
 WHATSAPP_ALERT_TEMPLATE_LANG=es
 WHATSAPP_ALERT_DRY_RUN=false
@@ -69,3 +69,16 @@ local: `TRANSCRIPTION_MODE=local`.
 
 Si la transcripción falla por completo, el bot responde "No pude escuchar el
 audio. ¿Me lo podés escribir?" y deja el intento registrado en el panel.
+
+## Calidad
+
+```bash
+npm run typecheck  # tipos
+npm test           # pruebas (Vitest)
+npm run coverage   # pruebas + coverage/coverage-summary.json
+npm run build      # compila a dist/
+npm audit --omit=dev
+```
+
+CI en `.github/workflows/ci.yml`: install → typecheck → test + coverage → build
+→ auditoría de dependencias.

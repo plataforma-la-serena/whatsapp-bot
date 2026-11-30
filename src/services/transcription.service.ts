@@ -9,6 +9,8 @@ import type { AppConfig } from "../config";
 import type { WhatsAppService } from "./whatsapp.service";
 
 const execFileAsync = promisify(execFile);
+const MAX_PENDING_TOTAL = 20;
+const MAX_PENDING_PER_SENDER = 2;
 
 /**
  * Transcribe notas de voz de WhatsApp.
@@ -19,6 +21,8 @@ const execFileAsync = promisify(execFile);
  */
 export class TranscriptionService {
   private queue: Promise<unknown> = Promise.resolve();
+  private pending = 0;
+  private readonly pendingBySender = new Map<string, number>();
 
   constructor(
     private readonly config: AppConfig,
@@ -43,13 +47,38 @@ export class TranscriptionService {
     return "none";
   }
 
-  transcribe(mediaId: string): Promise<string | null> {
+  transcribe(mediaId: string, sender = "unknown"): Promise<string | null> {
+    const senderPending = this.pendingBySender.get(sender) ?? 0;
+
+    if (
+      this.pending >= MAX_PENDING_TOTAL ||
+      senderPending >= MAX_PENDING_PER_SENDER
+    ) {
+      this.logger.warn(
+        { sender, pending: this.pending, senderPending },
+        "cola de transcripción llena: audio descartado",
+      );
+      return Promise.resolve(null);
+    }
+
+    this.pending += 1;
+    this.pendingBySender.set(sender, senderPending + 1);
+
     const task = this.queue.then(
       () => this.run(mediaId),
       () => this.run(mediaId),
     );
     this.queue = task.catch(() => undefined);
-    return task;
+
+    return task.finally(() => {
+      this.pending = Math.max(0, this.pending - 1);
+      const remaining = (this.pendingBySender.get(sender) ?? 1) - 1;
+      if (remaining <= 0) {
+        this.pendingBySender.delete(sender);
+      } else {
+        this.pendingBySender.set(sender, remaining);
+      }
+    });
   }
 
   private async run(mediaId: string): Promise<string | null> {
@@ -252,16 +281,20 @@ export class TranscriptionService {
   }
 }
 
+const AUDIO_EXTENSIONS: Array<[string, string]> = [
+  ["ogg", "ogg"],
+  ["mpeg", "mp3"],
+  ["mp3", "mp3"],
+  ["mp4", "m4a"],
+  ["m4a", "m4a"],
+  ["wav", "wav"],
+  ["webm", "webm"],
+  ["amr", "amr"],
+];
+
 function extensionFor(mimeType: string): string {
   const mime = mimeType.toLowerCase();
-
-  if (mime.includes("ogg")) return "ogg";
-  if (mime.includes("mpeg") || mime.includes("mp3")) return "mp3";
-  if (mime.includes("mp4") || mime.includes("m4a")) return "m4a";
-  if (mime.includes("wav")) return "wav";
-  if (mime.includes("webm")) return "webm";
-  if (mime.includes("amr")) return "amr";
-  return "ogg";
+  return AUDIO_EXTENSIONS.find(([needle]) => mime.includes(needle))?.[1] ?? "ogg";
 }
 
 const TRANSCRIPT_CORRECTIONS: Array<[RegExp, string]> = [

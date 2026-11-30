@@ -88,6 +88,13 @@ export class WhatsAppService {
       throw new Error("WhatsApp no devolvió la URL del audio");
     }
 
+    if (
+      typeof metadata.file_size === "number" &&
+      metadata.file_size > this.config.maxAudioBytes
+    ) {
+      throw new Error("El audio supera el tamaño máximo permitido");
+    }
+
     const mediaResponse = await fetch(metadata.url, {
       headers: { Authorization: `Bearer ${this.config.whatsappToken}` },
       signal: AbortSignal.timeout(30_000),
@@ -99,8 +106,21 @@ export class WhatsAppService {
       );
     }
 
+    const declaredLength = Number(mediaResponse.headers.get("content-length"));
+    if (
+      Number.isFinite(declaredLength) &&
+      declaredLength > this.config.maxAudioBytes
+    ) {
+      throw new Error("El audio supera el tamaño máximo permitido");
+    }
+
+    const buffer = Buffer.from(await mediaResponse.arrayBuffer());
+    if (buffer.byteLength > this.config.maxAudioBytes) {
+      throw new Error("El audio supera el tamaño máximo permitido");
+    }
+
     return {
-      buffer: Buffer.from(await mediaResponse.arrayBuffer()),
+      buffer,
       mimeType:
         metadata.mime_type ??
         mediaResponse.headers.get("content-type") ??
@@ -182,21 +202,7 @@ export class WhatsAppService {
     }
 
     if (source.link) {
-      if (!/^\/media\/[a-z0-9-]+$/i.test(source.link)) {
-        throw new Error("Ruta de imagen inválida");
-      }
-
-      const response = await fetch(`${this.config.apiCentralUrl}${source.link}`, {
-        signal: AbortSignal.timeout(15_000),
-      });
-
-      if (!response.ok) {
-        throw new Error("No se pudo descargar la imagen del departamento");
-      }
-
-      const mimeType = response.headers.get("content-type") ?? "image/jpeg";
-      const data = new Uint8Array(await response.arrayBuffer());
-      return { id: await this.uploadImage(data, mimeType) };
+      return this.resolveLinkMedia(source.link);
     }
 
     if (!source.path) {
@@ -205,6 +211,24 @@ export class WhatsAppService {
 
     const data = new Uint8Array(await readFile(source.path));
     return { id: await this.uploadImage(data, "image/jpeg") };
+  }
+
+  private async resolveLinkMedia(link: string): Promise<{ id: string }> {
+    if (!/^\/media\/[a-z0-9-]+$/i.test(link)) {
+      throw new Error("Ruta de imagen inválida");
+    }
+
+    const response = await fetch(`${this.config.apiCentralUrl}${link}`, {
+      signal: AbortSignal.timeout(15_000),
+    });
+
+    if (!response.ok) {
+      throw new Error("No se pudo descargar la imagen del departamento");
+    }
+
+    const mimeType = response.headers.get("content-type") ?? "image/jpeg";
+    const data = new Uint8Array(await response.arrayBuffer());
+    return { id: await this.uploadImage(data, mimeType) };
   }
 
   private async uploadImage(

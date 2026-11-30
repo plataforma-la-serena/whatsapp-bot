@@ -28,7 +28,7 @@ FROM node:22-bookworm-slim AS runtime
 WORKDIR /app
 ENV NODE_ENV=production
 RUN apt-get update \
-  && apt-get install -y --no-install-recommends ffmpeg ca-certificates \
+  && apt-get install -y --no-install-recommends ffmpeg ca-certificates wget \
   && rm -rf /var/lib/apt/lists/*
 COPY package.json package-lock.json* ./
 RUN npm ci --omit=dev
@@ -39,4 +39,5 @@ ENV WHISPER_BIN=/opt/whisper/whisper-cli \
     WHISPER_THREADS=2 \
     LD_LIBRARY_PATH=/opt/whisper
 EXPOSE 3003
+USER node
 CMD ["node", "dist/server.js"]
