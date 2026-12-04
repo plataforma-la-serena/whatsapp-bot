@@ -106,6 +106,19 @@ export class FollowupService {
       return;
     }
 
+    try {
+      const window = await this.api.window(session.phoneNumber);
+      if (window.open) {
+        return;
+      }
+    } catch (error) {
+      this.logger.warn(
+        { err: error, phone: session.phoneNumber },
+        "no se pudo verificar la ventana; se omite el seguimiento",
+      );
+      return;
+    }
+
     const lastAttempt = this.lastAttempt.get(session.id) ?? 0;
     if (now.getTime() - lastAttempt < RETRY_AFTER_MS) {
       return;

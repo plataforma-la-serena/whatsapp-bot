@@ -28,6 +28,7 @@ function session(overrides: Partial<DueFollowup> = {}): DueFollowup {
 function setup(due: DueFollowup[] = [session()]) {
   const api = {
     dueFollowups: vi.fn().mockResolvedValue(due),
+    window: vi.fn().mockResolvedValue({ open: false }),
     markFollowupSent: vi.fn().mockResolvedValue({ sent: true }),
   };
   const whatsapp = {
@@ -84,6 +85,24 @@ describe("FollowupService", () => {
       "es",
       ["de nuevo"],
     );
+  });
+
+  it("no envía si el cliente acaba de escribir y la ventana está abierta", async () => {
+    const { api, whatsapp, service } = setup();
+    api.window.mockResolvedValue({ open: true });
+
+    await service.run(new Date("2026-12-03T13:00:00.000Z"));
+
+    expect(whatsapp.sendTemplate).not.toHaveBeenCalled();
+  });
+
+  it("no envía si no puede verificar la ventana", async () => {
+    const { api, whatsapp, service } = setup();
+    api.window.mockRejectedValue(new Error("sin conexión"));
+
+    await service.run(new Date("2026-12-03T13:00:00.000Z"));
+
+    expect(whatsapp.sendTemplate).not.toHaveBeenCalled();
   });
 
   it("no envía al número de avisos del equipo", async () => {
