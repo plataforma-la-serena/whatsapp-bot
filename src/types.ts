@@ -48,6 +48,14 @@ export interface SessionPayload {
   messages: StoredMessage[];
 }
 
+export interface BlockedRange {
+  startDate: string;
+  endDate: string;
+  type: "booking" | "block";
+  status?: string;
+  reason?: string | null;
+}
+
 export interface ApartmentContext {
   id: string;
   title: string;
@@ -57,6 +65,9 @@ export interface ApartmentContext {
   features: string[];
   images: string[];
   coverIndex: number;
+  latitude?: number | null;
+  longitude?: number | null;
+  blockedRanges?: BlockedRange[];
 }
 
 export interface IaRequest {
@@ -65,6 +76,11 @@ export interface IaRequest {
   history: Array<{ role: "user" | "assistant"; content: string }>;
   apartments: ApartmentContext[];
   source?: "text" | "audio";
+  session?: {
+    customerName?: string | null;
+    wantsReservation?: boolean;
+    wantsHuman?: boolean;
+  };
 }
 
 export interface IaResponse {

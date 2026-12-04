@@ -194,6 +194,96 @@ describe("OrchestratorService", () => {
     expect(whatsapp.sendImage).toHaveBeenCalled();
   });
 
+  it("no envía fotos si solo se menciona el departamento", async () => {
+    api.context.mockResolvedValue([apartment("a1", "Carlo Magno")]);
+    ia.reply.mockResolvedValue({
+      reply: "Carlo Magno tiene dos dormitorios.",
+      intent: "question",
+      handoff: false,
+      model: "mock",
+      apartmentIds: ["a1"],
+      customerName: null,
+      wantsReservation: false,
+      wantsHuman: false,
+    });
+
+    await service.handleMessage(PHONE, "contame de Carlo Magno");
+
+    expect(whatsapp.sendImage).not.toHaveBeenCalled();
+  });
+
+  it("envía fotos si el bot las ofreció y el cliente acepta", async () => {
+    api.session.mockResolvedValue({
+      session: {
+        id: "s1",
+        phoneNumber: PHONE,
+        customerName: null,
+        wantsHuman: false,
+        wantsReservation: false,
+        botActive: true,
+      },
+      messages: [
+        {
+          id: "m1",
+          role: "ASSISTANT",
+          content: "¿Querés que te mande fotos de Carlo Magno?",
+          createdAt: new Date().toISOString(),
+        },
+      ],
+    });
+    api.context.mockResolvedValue([apartment("a1", "Carlo Magno")]);
+    ia.reply.mockResolvedValue({
+      reply: "Dale, te las mando.",
+      intent: "question",
+      handoff: false,
+      model: "mock",
+      apartmentIds: ["a1"],
+      customerName: null,
+      wantsReservation: false,
+      wantsHuman: false,
+    });
+
+    await service.handleMessage(PHONE, "sí");
+
+    expect(whatsapp.sendImage).toHaveBeenCalled();
+  });
+
+  it("manda el historial reciente y los datos de la sesión a la IA", async () => {
+    api.session.mockResolvedValue({
+      session: {
+        id: "s1",
+        phoneNumber: PHONE,
+        customerName: "Ana",
+        wantsHuman: false,
+        wantsReservation: true,
+        botActive: true,
+      },
+      messages: [
+        {
+          id: "m1",
+          role: "USER",
+          content: "busco para 4 personas",
+          createdAt: new Date().toISOString(),
+        },
+      ],
+    });
+
+    await service.handleMessage(PHONE, "del 30/12 al 3/1");
+
+    expect(ia.reply).toHaveBeenCalledWith(
+      expect.objectContaining({
+        session: {
+          customerName: "Ana",
+          wantsReservation: true,
+          wantsHuman: false,
+        },
+        history: [
+          { role: "user", content: "busco para 4 personas" },
+        ],
+      }),
+    );
+  });
+
   it("pide escribir el audio si no se pudo transcribir", async () => {
     transcription.transcribe.mockResolvedValue(null);
 

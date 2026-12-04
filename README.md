@@ -1,4 +1,18 @@
 # whatsapp-bot
+
+## Conversación
+
+- Cada mensaje se guarda antes de responder y se envía a `servicio-ia` con el
+  historial reciente (hasta 40 turnos), el catálogo y el calendario de cada
+  departamento.
+- La IA decide la respuesta y calcula la disponibilidad con las fechas de la
+  conversación. El bot no aplica respuestas prefabricadas ni fuerza el enlace
+  del catálogo.
+- Las fotos se envían **solo si el cliente las pide** (o si acepta cuando el bot
+  las ofrece).
+- Si el cliente pide una persona, el bot responde y pausa el bot para que el
+  equipo continúe. El aviso interno se envía igual que antes.
+
 ## Avisos al equipo
 
 Cuando un cliente pide hablar con una persona, o cuando muestra interés en

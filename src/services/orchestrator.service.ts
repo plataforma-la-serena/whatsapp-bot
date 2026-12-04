@@ -8,10 +8,13 @@ import type { TranscriptionService } from "./transcription.service";
 import type { WhatsAppService } from "./whatsapp.service";
 
 const FALLBACK_REPLY =
-  "Estamos teniendo un problema técnico. Por favor, intentá nuevamente en unos minutos.";
+  "Perdón, se me complicó procesar tu mensaje. ¿Me lo volvés a escribir?";
 
 const MAX_IMAGES = 4;
-const PHOTO_REQUEST = /\b(foto|fotos|imagen|imagenes|mostrame|mostrar|mostra|ver)\b/;
+const PHOTO_REQUEST =
+  /\b(foto|fotos|imagen|imagenes|mostrame|mostrar|mostra|mandame|manda|env[ií]ame|envia|pasame|p[aá]same|adjunt\w*)\b/;
+const AFFIRMATIVE =
+  /^(si|dale|ok|okay|de una|por favor|confirmo|claro|listo|obvio|perfecto|hacelo)\b/;
 
 type ChatSession =
   Awaited<ReturnType<ApiCentralService["session"]>>["session"];
@@ -37,7 +40,7 @@ function toHistory(
 ): Array<{ role: "user" | "assistant"; content: string }> {
   return messages
     .filter((message) => message.role !== "SYSTEM")
-    .slice(-20)
+    .slice(-40)
     .map((message) => ({
       role: message.role === "USER" ? "user" : "assistant",
       content: message.content,
@@ -151,6 +154,11 @@ export class OrchestratorService {
         history: toHistory(messages),
         apartments,
         source,
+        session: {
+          customerName: session.customerName ?? null,
+          wantsReservation: Boolean(session.wantsReservation),
+          wantsHuman: Boolean(session.wantsHuman),
+        },
       });
 
       await this.api.appendMessage(phone, "ASSISTANT", result.reply);
@@ -230,10 +238,19 @@ export class OrchestratorService {
     input: ImagesInput,
   ): Promise<void> {
     const { apartmentIds, apartments, userText, history } = input;
-    const askedForPhotos = PHOTO_REQUEST.test(normalize(userText));
-    const alreadyDiscussed = normalize(
-      history.map((message) => message.content).join("\n"),
-    );
+    const lastAssistant = [...history]
+      .reverse()
+      .find((message) => message.role === "ASSISTANT");
+    const askedForPhotos =
+      PHOTO_REQUEST.test(normalize(userText)) ||
+      (lastAssistant !== undefined &&
+        PHOTO_REQUEST.test(normalize(lastAssistant.content)) &&
+        AFFIRMATIVE.test(normalize(userText).trim()));
+
+    if (!askedForPhotos) {
+      return;
+    }
+
     let sent = 0;
 
     for (const id of apartmentIds) {
@@ -243,11 +260,6 @@ export class OrchestratorService {
 
       const apartment = apartments.find((item) => item.id === id);
       if (!apartment) {
-        continue;
-      }
-
-      const wasShown = alreadyDiscussed.includes(normalize(apartment.title));
-      if (wasShown && !askedForPhotos) {
         continue;
       }
 
