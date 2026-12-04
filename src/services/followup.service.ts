@@ -20,6 +20,7 @@ export class FollowupService {
   private initialTimer: NodeJS.Timeout | null = null;
   private running = false;
   private readonly lastAttempt = new Map<string, number>();
+  private readonly sent = new Set<string>();
 
   constructor(
     private readonly config: AppConfig,
@@ -101,6 +102,9 @@ export class FollowupService {
     if (session.phoneNumber === this.config.alertPhone) {
       return;
     }
+    if (this.sent.has(session.id)) {
+      return;
+    }
 
     const lastAttempt = this.lastAttempt.get(session.id) ?? 0;
     if (now.getTime() - lastAttempt < RETRY_AFTER_MS) {
@@ -118,6 +122,7 @@ export class FollowupService {
         this.config.followupTemplateLang,
         [greeting],
       );
+      this.sent.add(session.id);
       const result = await this.api.markFollowupSent(session.id, content);
 
       this.logger.info(
