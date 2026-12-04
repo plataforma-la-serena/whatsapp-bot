@@ -6,6 +6,7 @@ import { MessageDeduplicator } from "./lib/dedupe";
 import { webhookRoutes } from "./routes/webhook.route";
 import { AlertService } from "./services/alert.service";
 import { ApiCentralService } from "./services/api-central.service";
+import { FollowupService } from "./services/followup.service";
 import { IaService } from "./services/ia.service";
 import { OrchestratorService } from "./services/orchestrator.service";
 import { TranscriptionService } from "./services/transcription.service";
@@ -101,6 +102,7 @@ export async function buildApp(config: AppConfig): Promise<FastifyInstance> {
   const ia = new IaService(config);
   const whatsapp = new WhatsAppService(config, app.log);
   const alert = new AlertService(config, api, whatsapp, app.log);
+  const followup = new FollowupService(config, api, whatsapp, app.log);
   const transcription = new TranscriptionService(config, whatsapp, app.log);
   const orchestrator = new OrchestratorService(
     api,
@@ -125,6 +127,13 @@ export async function buildApp(config: AppConfig): Promise<FastifyInstance> {
       : "transcripción de audios deshabilitada",
   );
   const dedupe = new MessageDeduplicator();
+
+  app.addHook("onReady", async () => {
+    followup.start();
+  });
+  app.addHook("onClose", async () => {
+    followup.stop();
+  });
 
   app.get("/health", async () => ({
     ok: true,

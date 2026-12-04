@@ -13,6 +13,26 @@
 - Si el cliente pide una persona, el bot responde y pausa el bot para que el
   equipo continúe. El aviso interno se envía igual que antes.
 
+## Seguimiento automático
+
+Después de 24 h sin respuesta del cliente, el bot puede enviar una plantilla
+aprobada por Meta para retomar la conversación. Solo se manda una vez por
+conversación, nunca a conversaciones pausadas, con pedido de humano, con
+respuesta de un operador o con opt-out.
+
+```env
+WHATSAPP_FOLLOWUP_ENABLED=true
+WHATSAPP_FOLLOWUP_TEMPLATE=seguimiento_reserva
+WHATSAPP_FOLLOWUP_TEMPLATE_LANG=es
+WHATSAPP_FOLLOWUP_AFTER_HOURS=24
+WHATSAPP_FOLLOWUP_MAX_HOURS=48
+WHATSAPP_FOLLOWUP_INTERVAL_MS=600000
+```
+
+Sin `WHATSAPP_FOLLOWUP_TEMPLATE` o con `WHATSAPP_FOLLOWUP_ENABLED=false` el
+seguimiento queda apagado. La plantilla debe estar aprobada en Meta y tener una
+variable `{{1}}` para el nombre (o “de nuevo” si no hay nombre).
+
 ## Avisos al equipo
 
 Cuando un cliente pide hablar con una persona, o cuando muestra interés en

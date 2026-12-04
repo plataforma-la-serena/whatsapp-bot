@@ -18,6 +18,12 @@ export interface AppConfig {
   alertTemplateName: string;
   alertTemplateLang: string;
   alertDryRun: boolean;
+  followupEnabled: boolean;
+  followupTemplateName: string;
+  followupTemplateLang: string;
+  followupAfterHours: number;
+  followupMaxHours: number;
+  followupIntervalMs: number;
   transcriptionEnabled: boolean;
   transcriptionMode: "external" | "local";
   transcriptionApiUrl: string;
@@ -79,6 +85,15 @@ export function loadConfig(): AppConfig {
     alertTemplateName: text("WHATSAPP_ALERT_TEMPLATE"),
     alertTemplateLang: text("WHATSAPP_ALERT_TEMPLATE_LANG", "es"),
     alertDryRun: is("WHATSAPP_ALERT_DRY_RUN", "true"),
+    followupEnabled: is("WHATSAPP_FOLLOWUP_ENABLED", "true"),
+    followupTemplateName: text("WHATSAPP_FOLLOWUP_TEMPLATE"),
+    followupTemplateLang: text("WHATSAPP_FOLLOWUP_TEMPLATE_LANG", "es"),
+    followupAfterHours: num("WHATSAPP_FOLLOWUP_AFTER_HOURS", 24),
+    followupMaxHours: Math.max(
+      num("WHATSAPP_FOLLOWUP_MAX_HOURS", 48),
+      num("WHATSAPP_FOLLOWUP_AFTER_HOURS", 24) + 1,
+    ),
+    followupIntervalMs: num("WHATSAPP_FOLLOWUP_INTERVAL_MS", 600_000),
     transcriptionEnabled: process.env.WHISPER_ENABLED !== "false",
     transcriptionMode:
       process.env.TRANSCRIPTION_MODE === "local" ? "local" : "external",

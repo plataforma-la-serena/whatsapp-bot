@@ -5,6 +5,14 @@ import type {
   StoredMessage,
 } from "../types";
 
+export interface DueFollowup {
+  id: string;
+  phoneNumber: string;
+  customerName: string | null;
+  lastUserMessageAt: string;
+  wantsReservation: boolean;
+}
+
 export class ApiCentralService {
   constructor(private readonly config: AppConfig) {}
 
@@ -50,6 +58,20 @@ export class ApiCentralService {
 
   window(phone: string): Promise<{ open: boolean }> {
     return this.request(`${this.sessionPath(phone)}/window`);
+  }
+
+  dueFollowups(): Promise<DueFollowup[]> {
+    return this.request<DueFollowup[]>("/internal/followups/due");
+  }
+
+  markFollowupSent(id: string, content: string): Promise<{ sent: boolean }> {
+    return this.request<{ sent: boolean }>(
+      `/internal/followups/${encodeURIComponent(id)}/sent`,
+      {
+        method: "POST",
+        body: JSON.stringify({ content }),
+      },
+    );
   }
 
   private sessionPath(phone: string): string {
